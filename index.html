@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RUBRIC Sprint & Backlog</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpolygon points='11,1 20,6 20,16 11,21 2,16 2,6' fill='%23ff6b1a'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23ff6b1a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 6l18 10v16L24 42 6 32V16Z'/%3E%3Cpath d='M24 6v16l18 10' opacity='0.5'/%3E%3Cpath d='M24 22L6 32' opacity='0.5'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -12,7 +12,7 @@
     --surface: #0a0a0a;
     --border: #1a1a1a;
     --text: #e0e0e0;
-    --text-muted: #666;
+    --text-muted: #555;
     --text-secondary: #888;
     --accent: #50e3c2;
   }
@@ -217,14 +217,22 @@
 </head>
 <body>
 
-<div class="brand">
-  <svg class="brand-icon" viewBox="0 0 22 22" fill="none">
-    <polygon points="11,1 20,6 20,16 11,21 2,16 2,6" fill="none" stroke="#ff6b1a" stroke-width="1.5"/>
-    <polygon points="11,5 17,8.5 17,15.5 11,19 5,15.5 5,8.5" fill="#ff6b1a" opacity="0.15"/>
-  </svg>
-  <span class="brand-name">RUBRIC Sprint & Backlog</span>
+<div style="padding:20px 20px 0;">
+  <div style="font-size:27px;font-weight:700;letter-spacing:4px;color:#e0e0e0;display:flex;align-items:center;">
+    <svg viewBox="0 0 48 48" width="36" height="36" fill="none" stroke="#ff6b1a" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round" style="vertical-align:bottom;margin-right:8px;">
+      <path d="M24 6l18 10v16L24 42 6 32V16Z"/>
+      <path d="M24 6v16l18 10" opacity="0.5"/>
+      <path d="M24 22L6 32" opacity="0.5"/>
+      <path d="M6 16l18 10 18-10"/>
+    </svg>RUBRIC <span style="font-weight:400;color:#555;font-size:22px;letter-spacing:1px;">Sprint & Backlog</span>
+  </div>
+  <div style="font-size:16px;color:#555;margin-top:2px;">The command center for AI agents</div>
+  <div style="font-size:10px;color:#444;margin-top:4px;">
+    &copy; Created by <a href="https://robolabs.so/" target="_blank" style="color:#555;text-decoration:none;">RoboLabs</a>.
+    Learn more at <a href="https://robonuggets.com" target="_blank" style="color:#555;text-decoration:none;">RoboNuggets</a>
+  </div>
 </div>
-<div class="brand-sub">Task management for AI agent teams &middot; Created by <a href="https://robolabs.so" target="_blank">RoboLabs</a> &middot; <a href="https://robonuggets.com" target="_blank">RoboNuggets</a></div>
 
 <div class="tab-bar">
   <button class="tab-btn active" data-tab="sprint">Sprint</button>
