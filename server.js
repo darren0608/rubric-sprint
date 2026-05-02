@@ -9,7 +9,34 @@ const DATA_FILE = path.join(__dirname, 'data', 'backlog.json');
 
 // Helpers
 const loadConfig = () => JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
-const loadData = () => JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+
+// Compute the current week label (Mon-Sun) — matches client-side getSprintForOffset
+const currentSprintLabel = (offset = 0) => {
+  const now = new Date();
+  const day = now.getDay();
+  const diffToMon = day === 0 ? -6 : 1 - day;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() + diffToMon + (offset * 7));
+  monday.setHours(0, 0, 0, 0);
+  const jan1 = new Date(monday.getFullYear(), 0, 1);
+  const days = Math.floor((monday - jan1) / 86400000);
+  const wk = Math.ceil((days + jan1.getDay() + 1) / 7);
+  return 'Wk' + wk;
+};
+
+// Resolve sprint placeholders so sample data follows the calendar:
+//   "$CURRENT" -> this week, "$NEXT" -> next week, "$PREV" -> last week
+const resolveSprintPlaceholders = (data) => {
+  if (!data || !Array.isArray(data.tasks)) return data;
+  for (const t of data.tasks) {
+    if (t.sprint === '$CURRENT') t.sprint = currentSprintLabel(0);
+    else if (t.sprint === '$NEXT') t.sprint = currentSprintLabel(1);
+    else if (t.sprint === '$PREV') t.sprint = currentSprintLabel(-1);
+  }
+  return data;
+};
+
+const loadData = () => resolveSprintPlaceholders(JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')));
 const saveData = (data) => {
   data.meta.lastUpdated = new Date().toISOString();
   fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
@@ -53,7 +80,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // GET /api/config
-  if (pathname === '/api/config' && req.method === 'GET') {
+  if (pathname === '/api/sprint/config' && req.method === 'GET') {
     try {
       sendJSON(res, loadConfig());
     } catch (e) {
@@ -63,7 +90,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // GET /api/tasks
-  if (pathname === '/api/tasks' && req.method === 'GET') {
+  if (pathname === '/api/sprint/tasks' && req.method === 'GET') {
     try {
       sendJSON(res, loadData());
     } catch (e) {
@@ -73,7 +100,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // POST /api/tasks — CRUD
-  if (pathname === '/api/tasks' && req.method === 'POST') {
+  if (pathname === '/api/sprint/tasks' && req.method === 'POST') {
     try {
       const body = JSON.parse(await readBody(req));
       const config = loadConfig();

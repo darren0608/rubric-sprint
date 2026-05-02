@@ -10,20 +10,30 @@ Task management system for AI agent teams. Sprint board + full backlog table, sh
 
 RUBRIC Sprint & Backlog has two views sharing a single `data/backlog.json` file:
 
-- **Sprint view** — current week's work as a kanban board (4 columns with drag-and-drop) or compact card grid. Sprint navigation, progress bar, countdown, sorting.
+- **Sprint view** — current week's work as a kanban board (4 columns: Todo / In Progress / Review / Done, with drag-and-drop). Sprint navigation (prev/next/today), progress bar, countdown, sorting.
 - **Backlog view** — all tasks in a filterable, sortable table with inline editing, search, and task creation.
 
-This template is based on Jay's setup using **Claude Code**. If your user runs a different framework, the concepts apply but you'll adapt accordingly. Before installing, you should:
+When installed in Rubric Scaffold, **Sprint and Backlog appear as two separate native tabs** in the sidebar (declared in `manifest.json` via the `tabs` array).
+
+### Customize for the user's setup
+
+This template ships with sample tickets so the user sees something on first load. You should help them replace the samples with real work:
+
+- **Ask the user what they're working on this week** — turn that into 3-5 real tickets via the API. Use real epics, real assignees, real status. Keep `(sample)` rows around or delete them — the user's call.
+- **Configure `config.json`** — epics (with prefix letters like Engineering=E, Marketing=M), assignees (use the real agent names from the user's workspace), statuses, priorities, efforts.
+- **Don't ask bare questions** — scan their workspace first. If you find existing task lists, project notes, or a roadmap, suggest tickets based on that and let the user accept/reject.
+
+This is a base template. Everything is customizable. Treat the defaults as a starting point, not a final answer.
+
+### Before installing
 
 1. Figure out the user's agent framework and scan for existing agents (use as assignees)
 2. Ask the user what categories/epics they work in and define prefix letters for each (e.g. Engineering=E, Marketing=M)
-3. Check if Rubric Scaffold is running — add as a tab by default. Otherwise run standalone on port 5050
+3. Check if Rubric Scaffold is running — recommend installing as native tabs. Otherwise run standalone on port 5050
 4. Scan for existing task files — offer to import if found
 5. Check if any version is already installed — don't create duplicates
 
 For each step, **suggest an answer based on what you find** in the user's workspace. Don't ask bare questions — scan the environment, make a recommendation, and confirm with the user.
-
-This is a base template that Jay uses. Everything is customizable — the user just tells you what to change and you edit it. Treat the defaults as a starting point, not a final answer.
 
 ---
 
@@ -61,15 +71,26 @@ Zero dependencies. No `npm install` needed.
 6. Start with `node server.js`
 7. Verify both Sprint and Backlog views load with data
 
+## How users actually use it
+
+The typical flow is: the user tells their AI agent "add tickets for this week" (or similar), and the agent uses the API below to create tasks tagged with the current sprint week. The agent should:
+
+- Default new tickets to `sprint: "Wk{n}"` for the current ISO week (the server also accepts the placeholder `$CURRENT` and resolves it automatically — useful for sample data).
+- Pick sensible defaults for status (`Todo`), priority (`Mid`), effort (`M`) unless the user specifies.
+- Confirm the list with the user before bulk-creating.
+
 ## Sprint
 
 The Sprint view groups tasks by the current week's sprint label (`Wk{n}`, calculated from ISO week number).
 
-- **Board view** — 4 kanban columns. Drag cards between columns to update status. Changes are persisted to the server immediately via the API.
-- **Grid view** — Compact card layout showing all sprint tasks with status badges. Good for overview.
+- **Board view** — 4 kanban columns (Todo / In Progress / Review / Done). Drag cards between columns to update status. Changes persist to the server immediately.
 - **Navigation** — Use prev/next arrows to view past or future sprints. "Today" button returns to the current week.
 - **Progress bar** — Shows Done (green), Review (blue), In Progress (orange), Todo (gray) as proportional segments.
 - **Sorting** — Sort cards by Default, Epic, Priority, or ID within each column.
+
+### Sample data placeholder
+
+`data/backlog.json` can use `"sprint": "$CURRENT"` (or `"$NEXT"`, `"$PREV"`) instead of a fixed `Wk{n}` value. The server resolves these on read so sample data always lands in the user's actual current calendar week, regardless of when the template was installed.
 
 ## Backlog
 
@@ -85,58 +106,58 @@ The Backlog view shows every task in a table.
 
 All endpoints are on the server (default `http://127.0.0.1:5050`).
 
-### GET /api/config
+### GET /api/sprint/config
 
 Returns the config.json contents.
 
 ```bash
-curl http://127.0.0.1:5050/api/config
+curl http://127.0.0.1:5050/api/sprint/config
 ```
 
-### GET /api/tasks
+### GET /api/sprint/tasks
 
 Returns all tasks and metadata.
 
 ```bash
-curl http://127.0.0.1:5050/api/tasks
+curl http://127.0.0.1:5050/api/sprint/tasks
 ```
 
-### POST /api/tasks — Create
+### POST /api/sprint/tasks — Create
 
 Create a new task. The server auto-generates the ID based on the epic prefix.
 
 ```bash
-curl -X POST http://127.0.0.1:5050/api/tasks \
+curl -X POST http://127.0.0.1:5050/api/sprint/tasks \
   -H "Content-Type: application/json" \
   -d '{"epic":"Engineering","task":"Build login page","priority":"High","assignee":"Alpha","sprint":"Wk13"}'
 ```
 
-### POST /api/tasks — Update
+### POST /api/sprint/tasks — Update
 
 Update a task's fields. Include `_action: "update"` and `id`.
 
 ```bash
-curl -X POST http://127.0.0.1:5050/api/tasks \
+curl -X POST http://127.0.0.1:5050/api/sprint/tasks \
   -H "Content-Type: application/json" \
   -d '{"_action":"update","id":"E-0001","status":"Done"}'
 ```
 
-### POST /api/tasks — Delete
+### POST /api/sprint/tasks — Delete
 
 Delete a task. Include `_action: "delete"` and `id`.
 
 ```bash
-curl -X POST http://127.0.0.1:5050/api/tasks \
+curl -X POST http://127.0.0.1:5050/api/sprint/tasks \
   -H "Content-Type: application/json" \
   -d '{"_action":"delete","id":"E-0001"}'
 ```
 
-### POST /api/tasks — Add Note
+### POST /api/sprint/tasks — Add Note
 
 Add a note/comment to a task.
 
 ```bash
-curl -X POST http://127.0.0.1:5050/api/tasks \
+curl -X POST http://127.0.0.1:5050/api/sprint/tasks \
   -H "Content-Type: application/json" \
   -d '{"_action":"add_note","id":"E-0001","note":"Deployed to staging","by":"Alpha"}'
 ```
@@ -187,3 +208,19 @@ sprint-backlog/
 - Self-contained HTML (no build step)
 - Server binds to `127.0.0.1:5050` (configurable via PORT env var)
 - Dark theme, Outfit font, RUBRIC design system
+
+---
+
+## Integrating with Rubric Scaffold
+
+If Rubric Scaffold is already installed in this workspace, this template can be embedded as a native tab (no iframe, same window). Steps for the AI agent installing this:
+
+1. Place this folder as a sibling of `scaffold/` (typically inside `templates/`).
+2. From inside this folder, run `node integrate.js`. It idempotently patches scaffold's `server.js` and `index.html` to support external templates declared via `manifest.json`. Safe to run multiple times — it checks for marker comments and skips if already applied.
+3. Restart scaffold (`node server.js` in the scaffold folder).
+4. The tab appears automatically in scaffold's sidebar.
+
+The patch is one-time. Once any template in the workspace has run `integrate.js`, all future templates that ship a `manifest.json` will auto-appear without further patching.
+
+This template's `manifest.json` declares its port, API prefix(es), panel selector, and any selectors to strip before injection (e.g. its standalone-mode header, since scaffold provides chrome).
+

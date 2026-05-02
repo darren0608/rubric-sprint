@@ -19,7 +19,7 @@
       "quarter": "Q1 2026",
       "tags": [],
       "notes": [],
-      "sprint": "Wk13",
+      "sprint": "$CURRENT",
       "created": "2026-03-27",
       "updated": "2026-03-27",
       "completed": null
@@ -38,7 +38,7 @@
       "quarter": "Q1 2026",
       "tags": [],
       "notes": [],
-      "sprint": "Wk13",
+      "sprint": "$CURRENT",
       "created": "2026-03-27",
       "updated": "2026-03-27",
       "completed": null
@@ -57,7 +57,7 @@
       "quarter": "Q1 2026",
       "tags": [],
       "notes": [],
-      "sprint": "Wk13",
+      "sprint": "$CURRENT",
       "created": "2026-03-27",
       "updated": "2026-03-27",
       "completed": null
@@ -76,7 +76,7 @@
       "quarter": "Q1 2026",
       "tags": [],
       "notes": [],
-      "sprint": "Wk14",
+      "sprint": "$NEXT",
       "created": "2026-03-27",
       "updated": "2026-03-27",
       "completed": null
@@ -95,7 +95,7 @@
       "quarter": "Q1 2026",
       "tags": [],
       "notes": [{"text": "First draft complete", "date": "2026-03-25"}],
-      "sprint": "Wk13",
+      "sprint": "$CURRENT",
       "created": "2026-03-25",
       "updated": "2026-03-27",
       "completed": "2026-03-27"

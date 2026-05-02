@@ -217,7 +217,7 @@
 </head>
 <body>
 
-<div style="padding:20px 20px 0;">
+<div class="gen-rubric-brand" style="padding:20px 20px 0;">
   <div style="font-size:27px;font-weight:700;letter-spacing:4px;color:#e0e0e0;display:flex;align-items:center;">
     <svg viewBox="0 0 48 48" width="36" height="36" fill="none" stroke="#ff6b1a" stroke-width="2"
       stroke-linecap="round" stroke-linejoin="round" style="vertical-align:bottom;margin-right:8px;">
@@ -234,13 +234,8 @@
   </div>
 </div>
 
-<div class="tab-bar">
-  <button class="tab-btn active" data-tab="sprint">Sprint</button>
-  <button class="tab-btn" data-tab="backlog">Backlog</button>
-</div>
-
 <!-- ==================== SPRINT TAB ==================== -->
-<div id="sprint" class="tab-panel active">
+<div id="sprint" class="sprint-pane">
   <div class="sprint-container">
     <div class="sprint-header">
       <div class="sprint-title-row">
@@ -266,10 +261,6 @@
           <span class="sprint-sort-opt" data-sort="id">By ID</span>
         </div>
       </div>
-      <div class="sprint-view-toggle">
-        <button class="sprint-view-btn active" data-view="board">Board</button>
-        <button class="sprint-view-btn" data-view="grid">Grid</button>
-      </div>
     </div>
     <div id="sprint-board-view">
       <div class="sprint-board" id="sprint-board">
@@ -291,12 +282,11 @@
         </div>
       </div>
     </div>
-    <div id="sprint-grid-view" style="display:none;"></div>
   </div>
 </div>
 
 <!-- ==================== BACKLOG TAB ==================== -->
-<div id="backlog" class="tab-panel">
+<div id="backlog" class="sprint-pane">
   <div style="max-width:none;padding:0;">
     <div class="backlog-header">
       <div class="backlog-title-row">
@@ -388,24 +378,24 @@
 
   // API
   async function fetchConfig() {
-    const res = await fetch('/api/config');
+    const res = await fetch('/api/sprint/config');
     config = await res.json();
   }
   async function fetchTasks() {
-    const res = await fetch('/api/tasks');
+    const res = await fetch('/api/sprint/tasks');
     const data = await res.json();
     allTasks = data.tasks || [];
   }
   async function apiCreate(task) {
-    const res = await fetch('/api/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(task) });
+    const res = await fetch('/api/sprint/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(task) });
     return res.json();
   }
   async function apiUpdate(id, updates) {
-    const res = await fetch('/api/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ _action: 'update', id, ...updates }) });
+    const res = await fetch('/api/sprint/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ _action: 'update', id, ...updates }) });
     return res.json();
   }
   async function apiDelete(id) {
-    const res = await fetch('/api/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ _action: 'delete', id }) });
+    const res = await fetch('/api/sprint/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ _action: 'delete', id }) });
     return res.json();
   }
 
@@ -536,36 +526,6 @@
       card.addEventListener('dragend', () => card.classList.remove('dragging'));
     });
 
-    // Grid view
-    renderSprintGrid(sprintTasks);
-  }
-
-  // Render sprint grid view
-  function renderSprintGrid(sprintTasks) {
-    if (!sprintTasks) {
-      const sprint = getSprintForOffset(sprintOffset);
-      sprintTasks = allTasks.filter(t => t.sprint === sprint.name);
-    }
-    const gridEl = document.getElementById('sprint-grid-view');
-    const sorted = sortSprintTasks(sprintTasks);
-    const statusColors = { 'Todo': '#555', 'In Progress': '#f5a623', 'Review': '#3b82f6', 'Done': '#50e3c2' };
-    gridEl.innerHTML = '<div class="sprint-grid">' + sorted.map(t => {
-      const epicClass = 'epic-' + (t.epic || '').toLowerCase().replace(/\s+/g, '-');
-      const priDots = { 'High': 3, 'Mid': 2, 'Low': 1 }[t.priority] || 2;
-      const statusColor = statusColors[t.status] || '#555';
-      return '<div class="sprint-card" style="cursor:default;">' +
-        '<div class="sprint-card-priority ' + epicClass + '"></div>' +
-        '<div class="sprint-card-top-row"><span class="sprint-card-id">' + t.id + '</span><span class="sprint-pri-dots">' + '\u25CF'.repeat(priDots) + '</span></div>' +
-        '<div class="sprint-card-title">' + esc(t.task) + '</div>' +
-        '<div style="margin-bottom:8px;"><span class="bl-badge" style="background:' + statusColor + '22;color:' + statusColor + ';">' + t.status + '</span></div>' +
-        '<div class="sprint-card-footer">' +
-          '<span class="sprint-card-project">' + esc(t.project || t.epic) + '</span>' +
-          '<span style="display:flex;align-items:center;gap:6px;">' +
-            '<span class="sprint-card-effort">' + (t.effort || '') + '</span>' +
-            '<span class="sprint-card-assignee" style="background:rgba(80,227,194,0.15);color:var(--accent);font-size:10px;padding:1px 6px;border-radius:3px;">' + (t.assignee || '')[0] + '</span>' +
-          '</span>' +
-        '</div></div>';
-    }).join('') + '</div>';
   }
 
   // Drag-and-drop
@@ -617,17 +577,6 @@
     });
   });
 
-  // View toggle
-  document.querySelectorAll('.sprint-view-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.sprint-view-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      const view = btn.dataset.view;
-      document.getElementById('sprint-board-view').style.display = view === 'board' ? 'block' : 'none';
-      document.getElementById('sprint-grid-view').style.display = view === 'grid' ? 'block' : 'none';
-      if (view === 'grid') renderSprintGrid();
-    });
-  });
 
   // ==================== BACKLOG ====================
   function populateFilters() {
