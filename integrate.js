@@ -36,7 +36,12 @@ console.log('\n  Patching scaffold at: ' + scaffoldDir);
 // =====================================================================
 // PATCH 1 — server.js top-level (external template loader + proxy fn)
 // =====================================================================
-const SERVER_TOP_PATCH = `// >>> RUBRIC_EXT_PATCH_BEGIN (external template support)
+// Loader version — bump on breaking changes. integrate.js detects older
+// versions via the marker (e.g. RUBRIC_EXT_PATCH_BEGIN_V1) and replaces
+// the patch block instead of skipping. Same/newer markers are left alone.
+const PATCH_VERSION = 2;
+
+const SERVER_TOP_PATCH = `// >>> RUBRIC_EXT_PATCH_BEGIN_V2 (external template support)
 const { spawn: __extSpawn } = await import('node:child_process');
 
 const EXTERNAL_TEMPLATES = (() => {
@@ -104,14 +109,14 @@ function __extProxy(req, res, port, targetPath) {
   proxy.on('error', (e) => { try { res.writeHead(502); res.end('Proxy error: ' + e.message); } catch {} });
   req.pipe(proxy);
 }
-// >>> RUBRIC_EXT_PATCH_END
+// >>> RUBRIC_EXT_PATCH_END_V2
 
 `;
 
 // =====================================================================
 // PATCH 2 — server.js inside request handler (proxy + /api/external)
 // =====================================================================
-const SERVER_PROXY_PATCH = `  // >>> RUBRIC_EXT_PROXY_BEGIN
+const SERVER_PROXY_PATCH = `  // >>> RUBRIC_EXT_PROXY_BEGIN_V2
   for (const __m of EXTERNAL_TEMPLATES) {
     for (const __pfx of __m.apiPrefixes) {
       if (pathname === __pfx || pathname.startsWith(__pfx + '/') || pathname.startsWith(__pfx + '?')) {
@@ -137,14 +142,14 @@ const SERVER_PROXY_PATCH = `  // >>> RUBRIC_EXT_PROXY_BEGIN
     })));
     return;
   }
-  // >>> RUBRIC_EXT_PROXY_END
+  // >>> RUBRIC_EXT_PROXY_END_V2
 
 `;
 
 // =====================================================================
 // PATCH 3 — index.html JS function (loadExternalTemplates + scopeCss)
 // =====================================================================
-const INDEX_FN_PATCH = `/* RUBRIC_EXT_TABS_BEGIN */
+const INDEX_FN_PATCH = `/* RUBRIC_EXT_TABS_BEGIN_V2 */
   async function loadExternalTemplates() {
     let exts = [];
     try { exts = await (await fetch('/api/external')).json(); } catch { return; }
@@ -301,13 +306,45 @@ const INDEX_FN_PATCH = `/* RUBRIC_EXT_TABS_BEGIN */
     }
     return out;
   }
-  /* RUBRIC_EXT_TABS_END */
+  /* RUBRIC_EXT_TABS_END_V2 */
 
   `;
 
 // =====================================================================
 // Patch utility
 // =====================================================================
+// Detect existing patch block (any version) and remove it if older than current.
+// Returns { content, removedVersion } where removedVersion is null if nothing was removed.
+function removeOldPatchBlock(content, p) {
+  if (!p.markerPrefix) return { content, removedVersion: null };
+  // Match BEGIN with optional _V<n>; capture version (default 1 if absent)
+  const escapedPrefix = p.markerPrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const beginRe = new RegExp(escapedPrefix + '_BEGIN(_V(\\d+))?');
+  const m = content.match(beginRe);
+  if (!m) return { content, removedVersion: null };
+  const oldVersion = m[2] ? parseInt(m[2]) : 1;
+  if (oldVersion >= PATCH_VERSION) {
+    return { content, removedVersion: oldVersion, sameOrNewer: true };
+  }
+  // Find matching END (BEGIN -> END at same position in marker)
+  const oldBeginMarker = m[0];
+  const oldEndMarker = oldBeginMarker.replace('_BEGIN', '_END');
+  const startIdx = m.index;
+  const endIdx = content.indexOf(oldEndMarker, startIdx);
+  if (endIdx === -1) return { content, removedVersion: null, error: 'BEGIN found but no END (' + oldEndMarker + ')' };
+  // Walk to end of line containing the end marker (to remove trailing newline cleanly)
+  let removeEnd = endIdx + oldEndMarker.length;
+  while (removeEnd < content.length && content[removeEnd] !== '\n') removeEnd++;
+  if (content[removeEnd] === '\n') removeEnd++;
+  // Walk start back to beginning of its line
+  let removeStart = startIdx;
+  while (removeStart > 0 && content[removeStart - 1] !== '\n') removeStart--;
+  return {
+    content: content.slice(0, removeStart) + content.slice(removeEnd),
+    removedVersion: oldVersion,
+  };
+}
+
 function patchFile(filePath, patches) {
   if (!fs.existsSync(filePath)) {
     console.error('  ✗ Missing: ' + filePath);
@@ -316,7 +353,23 @@ function patchFile(filePath, patches) {
   let content = fs.readFileSync(filePath, 'utf8');
   let changed = false;
   for (const p of patches) {
-    if (content.includes(p.markerStart)) {
+    // Versioned patches use markerPrefix; init-call style replacements use markerStart
+    if (p.markerPrefix) {
+      const r = removeOldPatchBlock(content, p);
+      if (r.error) {
+        console.warn('  ! ' + path.basename(filePath) + ': ' + p.label + ': ' + r.error + ' — skipping');
+        continue;
+      }
+      if (r.sameOrNewer) {
+        console.log('  · ' + path.basename(filePath) + ': ' + p.label + ' already at v' + r.removedVersion + ', skipping');
+        continue;
+      }
+      if (r.removedVersion) {
+        content = r.content;
+        console.log('  ↻ ' + path.basename(filePath) + ': removed v' + r.removedVersion + ' block for ' + p.label);
+        changed = true;
+      }
+    } else if (p.markerStart && content.includes(p.markerStart)) {
       console.log('  · ' + path.basename(filePath) + ': ' + p.label + ' already patched, skipping');
       continue;
     }
@@ -332,7 +385,7 @@ function patchFile(filePath, patches) {
       content = content.slice(0, idx) + p.payload + content.slice(idx);
     }
     changed = true;
-    console.log('  + ' + path.basename(filePath) + ': inserted ' + p.label);
+    console.log('  + ' + path.basename(filePath) + ': inserted ' + p.label + ' (v' + PATCH_VERSION + ')');
   }
   if (changed) {
     const bak = filePath + '.bak';
@@ -347,13 +400,13 @@ function patchFile(filePath, patches) {
 patchFile(path.join(scaffoldDir, 'server.js'), [
   {
     label: 'top-level external loader',
-    markerStart: '// >>> RUBRIC_EXT_PATCH_BEGIN',
+    markerPrefix: 'RUBRIC_EXT_PATCH',
     anchor: '// FLOWS — state and helpers (only loaded if flows is installed)',
     payload: SERVER_TOP_PATCH,
   },
   {
     label: 'request handler proxy',
-    markerStart: '// >>> RUBRIC_EXT_PROXY_BEGIN',
+    markerPrefix: 'RUBRIC_EXT_PROXY',
     anchor: '  // --- Static: serve index.html ---',
     payload: SERVER_PROXY_PATCH,
   },
@@ -362,7 +415,7 @@ patchFile(path.join(scaffoldDir, 'server.js'), [
 patchFile(path.join(scaffoldDir, 'index.html'), [
   {
     label: 'loadExternalTemplates function',
-    markerStart: '/* RUBRIC_EXT_TABS_BEGIN */',
+    markerPrefix: 'RUBRIC_EXT_TABS',
     anchor: '  async function pollAgentStatus() {',
     payload: INDEX_FN_PATCH,
   },
