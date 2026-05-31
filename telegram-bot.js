@@ -54,14 +54,27 @@ async function sendMsg(chatId, text, opts = {}) {
   return tg('sendMessage', { chat_id: chatId, text, parse_mode: 'Markdown', ...opts });
 }
 
-// ---- Sprint API helpers ----
+// ---- Sprint API helpers (with retry for Render cold starts) ----
+async function fetchRetry(url, opts = {}, retries = 2) {
+  for (let i = 0; i <= retries; i++) {
+    try {
+      const res = await fetch(url, { ...opts, signal: AbortSignal.timeout(15000) });
+      return res;
+    } catch (err) {
+      if (i === retries) throw err;
+      console.log(`Fetch attempt ${i + 1} failed, retrying in 3s...`);
+      await new Promise(r => setTimeout(r, 3000));
+    }
+  }
+}
+
 async function sprintGet(endpoint) {
-  const res = await fetch(`${SPRINT_API}${endpoint}`);
+  const res = await fetchRetry(`${SPRINT_API}${endpoint}`);
   return res.json();
 }
 
 async function sprintPost(endpoint, body) {
-  const res = await fetch(`${SPRINT_API}${endpoint}`, {
+  const res = await fetchRetry(`${SPRINT_API}${endpoint}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -156,17 +169,41 @@ function extractTaskName(lower, stopWords) {
 // ---- Find task by fuzzy name match ----
 function findTaskByName(tasks, search) {
   if (!search) return null;
-  const terms = search.toLowerCase().split(/\s+/);
+  const terms = search.toLowerCase().split(/\s+/).filter(w => w.length > 1);
+  if (!terms.length) return null;
+
   let best = null, bestScore = 0;
   for (const task of tasks) {
-    const haystack = `${task.task} ${task.project} ${task.theme} ${task.tags?.join(' ') || ''}`.toLowerCase();
+    const haystack = `${task.id} ${task.task} ${task.project} ${task.theme} ${task.description} ${task.epic} ${task.assignee} ${task.tags?.join(' ') || ''}`.toLowerCase();
     let score = 0;
     for (const term of terms) {
-      if (haystack.includes(term)) score++;
+      // Exact word match = 2 points, partial/substring = 1 point
+      if (haystack.split(/\s+/).some(w => w === term)) score += 2;
+      else if (haystack.includes(term)) score += 1;
     }
     if (score > bestScore) { bestScore = score; best = task; }
   }
   return bestScore > 0 ? best : null;
+}
+
+// Find ALL matching tasks (for listing)
+function findTasksByName(tasks, search) {
+  if (!search) return tasks;
+  const terms = search.toLowerCase().split(/\s+/).filter(w => w.length > 1);
+  if (!terms.length) return tasks;
+
+  return tasks
+    .map(task => {
+      const haystack = `${task.id} ${task.task} ${task.project} ${task.theme} ${task.description} ${task.tags?.join(' ') || ''}`.toLowerCase();
+      let score = 0;
+      for (const term of terms) {
+        if (haystack.includes(term)) score++;
+      }
+      return { task, score };
+    })
+    .filter(r => r.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map(r => r.task);
 }
 
 // ---- Format helpers ----
@@ -260,7 +297,16 @@ async function handleMessage(msg) {
           task = findTaskByName(data.tasks, parsed.search);
         }
         if (!task) {
-          await sendMsg(chatId, `Couldn't find that task. Try using the ID (e.g. E-0003).`);
+          // Show closest matches to help user
+          const matches = parsed.search ? findTasksByName(data.tasks, parsed.search).slice(0, 5) : [];
+          if (matches.length) {
+            const lines = matches.map(fmtTask);
+            await sendMsg(chatId, `Couldn't find an exact match. Did you mean one of these?\n\n${lines.join('\n\n')}\n\nReply with the ID e.g. "done E-0003"`);
+          } else {
+            const active = data.tasks?.filter(t => t.status !== 'Done').slice(0, 8) || [];
+            const lines = active.map(fmtTask);
+            await sendMsg(chatId, `Couldn't find that task. Here are your active tasks:\n\n${lines.join('\n\n')}\n\nReply with the ID e.g. "done E-0003"`);
+          }
           break;
         }
         const oldStatus = task.status;
