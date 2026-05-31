@@ -1,0 +1,32 @@
+services:
+  # Sprint Dashboard (web)
+  - type: web
+    name: rubric-sprint
+    runtime: node
+    plan: free
+    buildCommand: echo "No build needed"
+    startCommand: node server-cloud.js
+    envVars:
+      - key: PORT
+        value: 5060
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: AUTH_USER
+        sync: false
+      - key: AUTH_PASS
+        sync: false
+
+  # Telegram Bot (background worker)
+  - type: worker
+    name: rubric-telegram-bot
+    runtime: node
+    plan: free
+    buildCommand: echo "No build needed"
+    startCommand: node telegram-bot.js
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: SPRINT_API
+        value: https://rubric-sprint.onrender.com

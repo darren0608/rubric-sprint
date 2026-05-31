@@ -9,5 +9,5 @@
   "statuses": ["Todo", "In Progress", "Review", "Done"],
   "priorities": ["High", "Mid", "Low"],
   "efforts": ["S", "M", "L"],
-  "assignees": ["Alpha", "Beta", "Gamma"]
+  "assignees": ["Cynic Labs", "Regime Trader", "Second Brain"]
 }

@@ -1,0 +1,4 @@
+.env
+data/telegram-state.json
+node_modules/
+launchd/

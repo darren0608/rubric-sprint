@@ -1,8 +1,12 @@
 {
   "meta": {
     "version": 1,
-    "counters": { "E": 2, "M": 2, "O": 2 },
-    "lastUpdated": "2026-03-27T00:00:00.000Z"
+    "counters": {
+      "E": 4,
+      "M": 3,
+      "O": 3
+    },
+    "lastUpdated": "2026-05-31T13:58:06.280Z"
   },
   "tasks": [
     {
@@ -13,13 +17,13 @@
       "task": "(sample) Set up CI/CD pipeline",
       "description": "Configure automated build and deploy",
       "status": "In Progress",
-      "assignee": "Alpha",
+      "assignee": "Cynic Labs",
       "priority": "High",
       "effort": "L",
       "quarter": "Q1 2026",
       "tags": [],
       "notes": [],
-      "sprint": "$CURRENT",
+      "sprint": "Wk22",
       "created": "2026-03-27",
       "updated": "2026-03-27",
       "completed": null
@@ -32,13 +36,13 @@
       "task": "(sample) Add error logging",
       "description": "Implement structured logging across services",
       "status": "Todo",
-      "assignee": "Beta",
+      "assignee": "Regime Trader",
       "priority": "Mid",
       "effort": "M",
       "quarter": "Q1 2026",
       "tags": [],
       "notes": [],
-      "sprint": "$CURRENT",
+      "sprint": "Wk22",
       "created": "2026-03-27",
       "updated": "2026-03-27",
       "completed": null
@@ -51,13 +55,13 @@
       "task": "(sample) Write launch blog post",
       "description": "Draft and publish announcement",
       "status": "Review",
-      "assignee": "Gamma",
+      "assignee": "Second Brain",
       "priority": "High",
       "effort": "M",
       "quarter": "Q1 2026",
       "tags": [],
       "notes": [],
-      "sprint": "$CURRENT",
+      "sprint": "Wk22",
       "created": "2026-03-27",
       "updated": "2026-03-27",
       "completed": null
@@ -70,34 +74,39 @@
       "task": "(sample) Schedule social media posts",
       "description": "Queue up launch week content",
       "status": "Todo",
-      "assignee": "Gamma",
+      "assignee": "Second Brain",
       "priority": "Low",
       "effort": "S",
       "quarter": "Q1 2026",
       "tags": [],
       "notes": [],
-      "sprint": "$NEXT",
+      "sprint": "Wk23",
       "created": "2026-03-27",
       "updated": "2026-03-27",
       "completed": null
     },
     {
       "id": "O-0001",
-      "epic": "Operations",
+      "epic": "Engineering",
       "theme": "",
       "project": "(sample)",
       "task": "(sample) Document onboarding process",
       "description": "Write step-by-step guide for new team members",
       "status": "Done",
-      "assignee": "Alpha",
+      "assignee": "Cynic Labs",
       "priority": "Mid",
       "effort": "M",
       "quarter": "Q1 2026",
       "tags": [],
-      "notes": [{"text": "First draft complete", "date": "2026-03-25"}],
-      "sprint": "$CURRENT",
+      "notes": [
+        {
+          "text": "First draft complete",
+          "date": "2026-03-25"
+        }
+      ],
+      "sprint": "Wk22",
       "created": "2026-03-25",
-      "updated": "2026-03-27",
+      "updated": "2026-05-31",
       "completed": "2026-03-27"
     },
     {
@@ -108,7 +117,7 @@
       "task": "(sample) Set up backup automation",
       "description": "Automate daily backups for all data",
       "status": "Todo",
-      "assignee": "Beta",
+      "assignee": "Regime Trader",
       "priority": "Mid",
       "effort": "S",
       "quarter": "Q1 2026",
@@ -117,6 +126,103 @@
       "sprint": "",
       "created": "2026-03-27",
       "updated": "2026-03-27",
+      "completed": null
+    },
+    {
+      "id": "M-0003",
+      "epic": "Marketing",
+      "theme": "SmartLab",
+      "project": "SmartLab POC",
+      "task": "Write Proof of Growth post — SmartLab upsell",
+      "description": "Community post for Milestone: Proof of Growth. Upselling SmartLab scope beyond Telegram bot. Use the template format: what I did, what happened, what's next. Attach screenshot if available.",
+      "status": "Todo",
+      "assignee": "Second Brain",
+      "priority": "High",
+      "effort": "M",
+      "quarter": "Q2 2026",
+      "tags": [
+        "smartlab",
+        "community",
+        "upsell"
+      ],
+      "notes": [],
+      "sprint": "Wk22",
+      "created": "2026-05-31",
+      "updated": "2026-05-31",
+      "completed": null
+    },
+    {
+      "id": "O-0003",
+      "epic": "Operations",
+      "theme": "JSP",
+      "project": "JSP Product Strategy",
+      "task": "Draft 1-pager product strategy doc for JSP",
+      "description": "One-page product strategy document for JSP. Needs to cover positioning, value prop, and key metrics.",
+      "status": "Todo",
+      "assignee": "Second Brain",
+      "priority": "High",
+      "effort": "M",
+      "quarter": "Q2 2026",
+      "tags": [
+        "jsp",
+        "strategy"
+      ],
+      "notes": [],
+      "sprint": "Wk22",
+      "created": "2026-05-31",
+      "updated": "2026-05-31",
+      "completed": null
+    },
+    {
+      "id": "E-0003",
+      "epic": "Engineering",
+      "theme": "JSP",
+      "project": "JSP Data",
+      "task": "Liaise with Guo Xiang — get stats from TGS",
+      "description": "Coordinate with Guo Xiang to obtain usage/performance stats from TGS for JSP strategy doc.",
+      "status": "Todo",
+      "assignee": "Cynic Labs",
+      "priority": "High",
+      "effort": "S",
+      "quarter": "Q2 2026",
+      "tags": [
+        "jsp",
+        "tgs",
+        "stakeholder"
+      ],
+      "notes": [],
+      "sprint": "Wk22",
+      "created": "2026-05-31",
+      "updated": "2026-05-31",
+      "completed": null
+    },
+    {
+      "id": "E-0004",
+      "epic": "Engineering",
+      "theme": "Enterprise Portal",
+      "project": "Enterprise Portal Data",
+      "task": "Liaise with Harshita — improve data sent to enterprise portal",
+      "description": "Discuss with Harshita how to improve the data we send to enterprise portal for model training. BLOCKED: depends on NJSDO confirming whether they even need our data to train the model.",
+      "status": "Todo",
+      "assignee": "Cynic Labs",
+      "priority": "Mid",
+      "effort": "M",
+      "quarter": "Q2 2026",
+      "tags": [
+        "enterprise-portal",
+        "njsdo",
+        "blocked",
+        "stakeholder"
+      ],
+      "notes": [
+        {
+          "text": "Dependency: NJSDO needs to confirm if they need our data for model training before this can proceed",
+          "date": "2026-05-31"
+        }
+      ],
+      "sprint": "Wk22",
+      "created": "2026-05-31",
+      "updated": "2026-05-31",
       "completed": null
     }
   ]
