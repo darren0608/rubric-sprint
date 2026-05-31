@@ -16,3 +16,5 @@ services:
         sync: false
       - key: TELEGRAM_BOT_TOKEN
         sync: false
+      - key: SPRINT_API
+        value: https://rubric-sprint.onrender.com
