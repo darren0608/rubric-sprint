@@ -84,50 +84,43 @@ async function sprintPost(endpoint, body) {
 
 // ---- Natural Language Parser ----
 
+const STOP_WORDS = new Set(['the','a','an','is','are','was','were','it','its','my','i','me','to','for','of','on','in','at','by','as','and','or','but','not','this','that','with','has','have','had','do','does','did','will','can','could','should','would','just','also','then','so','if','be','been','being']);
+
+function getSearchTerms(text) {
+  // Remove common action/stop words, return meaningful search terms
+  const actionWords = new Set(['done','complete','completed','finish','finished','close','closed','start','begin','started','working','pick','up','take','grab','claim','progress','review','ready','needs','submit','move','mark','set','make','put','get','show','list','task','tasks','all']);
+  return text.toLowerCase().split(/\s+/)
+    .filter(w => w.length > 1 && !STOP_WORDS.has(w) && !actionWords.has(w))
+    .join(' ') || null;
+}
+
 function parseIntent(text) {
   const t = text.trim();
   const lower = t.toLowerCase();
+  const idMatch = lower.match(/\b([EMO]-\d{4})\b/i);
+  const taskId = idMatch ? idMatch[1].toUpperCase() : null;
 
-  // --- /start command ---
+  // --- Commands ---
   if (lower === '/start') return { intent: 'welcome' };
-
-  // --- /help command ---
   if (lower === '/help') return { intent: 'help' };
 
-  // --- List / Query ---
-  if (/^(show|list|what'?s|whats|my tasks|my board|sprint|backlog|status)\b/i.test(lower)) {
-    // Check for specific task query
-    const idMatch = lower.match(/\b([EMO]-\d{4})\b/i);
-    if (idMatch) return { intent: 'query_task', taskId: idMatch[1].toUpperCase() };
+  // --- Bare task ID → show detail ---
+  if (taskId && lower.replace(/[emo]-\d{4}/i, '').trim().length < 3) {
+    return { intent: 'query_task', taskId };
+  }
 
-    // Check for filter
-    if (/\b(todo|to.do)\b/i.test(lower)) return { intent: 'list', filter: 'Todo' };
-    if (/\b(in.progress|working|started)\b/i.test(lower)) return { intent: 'list', filter: 'In Progress' };
+  // --- List / Query (show, list, what's, my tasks, etc.) ---
+  if (/^(show|list|what|my\s*tasks|my\s*board|sprint|backlog|status|tasks)/i.test(lower)) {
+    if (taskId) return { intent: 'query_task', taskId };
+    if (/\b(todo|to[\s-]?do)\b/i.test(lower)) return { intent: 'list', filter: 'Todo' };
+    if (/\b(in[\s-]?progress|wip|working|started|active)\b/i.test(lower)) return { intent: 'list', filter: 'In Progress' };
     if (/\b(review|reviewing)\b/i.test(lower)) return { intent: 'list', filter: 'Review' };
-    if (/\b(done|completed|finished)\b/i.test(lower)) return { intent: 'list', filter: 'Done' };
-    if (/\b(blocked)\b/i.test(lower)) return { intent: 'list', filter: 'blocked' };
+    if (/\b(done|completed?|finished?)\b/i.test(lower)) return { intent: 'list', filter: 'Done' };
+    if (/\b(blocked?)\b/i.test(lower)) return { intent: 'list', filter: 'blocked' };
+    // "show smartlab" → search for tasks matching "smartlab"
+    const search = getSearchTerms(lower);
+    if (search) return { intent: 'search', search };
     return { intent: 'list', filter: null };
-  }
-
-  // --- Mark as done / complete ---
-  if (/\b(done|complete|completed|finish|finished|close|closed)\b/i.test(lower)) {
-    const idMatch = lower.match(/\b([EMO]-\d{4})\b/i);
-    const nameMatch = !idMatch && extractTaskName(lower, ['done', 'complete', 'completed', 'finish', 'finished', 'close', 'closed', 'mark', 'as', 'is', 'the', 'task']);
-    return { intent: 'update_status', status: 'Done', taskId: idMatch ? idMatch[1].toUpperCase() : null, search: nameMatch };
-  }
-
-  // --- Start / In Progress ---
-  if (/\b(start|begin|pick.up|working.on|take.on|grab|claim|in.progress)\b/i.test(lower)) {
-    const idMatch = lower.match(/\b([EMO]-\d{4})\b/i);
-    const nameMatch = !idMatch && extractTaskName(lower, ['start', 'begin', 'pick', 'up', 'working', 'on', 'take', 'grab', 'claim', 'in', 'progress', 'the', 'task', 'i\'ll', 'ill', 'im', 'i\'m']);
-    return { intent: 'update_status', status: 'In Progress', taskId: idMatch ? idMatch[1].toUpperCase() : null, search: nameMatch };
-  }
-
-  // --- Move to Review ---
-  if (/\b(review|ready.for.review|needs.review|submit)\b/i.test(lower)) {
-    const idMatch = lower.match(/\b([EMO]-\d{4})\b/i);
-    const nameMatch = !idMatch && extractTaskName(lower, ['review', 'ready', 'for', 'needs', 'submit', 'move', 'to', 'the', 'task', 'mark', 'as']);
-    return { intent: 'update_status', status: 'Review', taskId: idMatch ? idMatch[1].toUpperCase() : null, search: nameMatch };
   }
 
   // --- Create task ---
@@ -137,33 +130,48 @@ function parseIntent(text) {
   }
 
   // --- Add note ---
-  if (/\b(note|comment|update|log)\b/i.test(lower) && /\b([EMO]-\d{4})\b/i.test(lower)) {
-    const idMatch = lower.match(/\b([EMO]-\d{4})\b/i);
+  if (/\b(note|comment)\b/i.test(lower) && taskId) {
     const noteText = t.replace(/.*?[EMO]-\d{4}\s*/i, '').replace(/^:?\s*/, '').trim();
-    return { intent: 'add_note', taskId: idMatch[1].toUpperCase(), note: noteText || null };
+    return { intent: 'add_note', taskId, note: noteText || null };
   }
 
   // --- Assign ---
   if (/\b(assign|give|hand)\b/i.test(lower)) {
-    const idMatch = lower.match(/\b([EMO]-\d{4})\b/i);
     const agents = ['cynic labs', 'regime trader', 'second brain'];
     let assignee = null;
     for (const a of agents) {
       if (lower.includes(a)) { assignee = a.split(' ').map(w => w[0].toUpperCase() + w.slice(1)).join(' '); break; }
     }
-    return { intent: 'assign', taskId: idMatch ? idMatch[1].toUpperCase() : null, assignee };
+    return { intent: 'assign', taskId, assignee };
   }
 
-  // --- Fallback: try to match a task ID anywhere ---
-  const idFallback = lower.match(/\b([EMO]-\d{4})\b/i);
-  if (idFallback) return { intent: 'query_task', taskId: idFallback[1].toUpperCase() };
+  // --- Mark done/complete (must have a task reference) ---
+  if (/\b(done|complete[d]?|finish(ed)?|close[d]?)\b/i.test(lower)) {
+    const search = getSearchTerms(lower);
+    if (taskId || search) return { intent: 'update_status', status: 'Done', taskId, search };
+    // Bare "done" with nothing else → list done tasks
+    return { intent: 'list', filter: 'Done' };
+  }
 
-  return { intent: 'unknown', text: t };
-}
+  // --- Start / In Progress ---
+  if (/\b(start|begin|pick.?up|working|take.?on|grab|claim)\b/i.test(lower)) {
+    const search = getSearchTerms(lower);
+    if (taskId || search) return { intent: 'update_status', status: 'In Progress', taskId, search };
+    return { intent: 'list', filter: 'In Progress' };
+  }
 
-function extractTaskName(lower, stopWords) {
-  const words = lower.split(/\s+/).filter(w => !stopWords.includes(w) && w.length > 1);
-  return words.length ? words.join(' ') : null;
+  // --- Review ---
+  if (/\b(review|submit)\b/i.test(lower)) {
+    const search = getSearchTerms(lower);
+    if (taskId || search) return { intent: 'update_status', status: 'Review', taskId, search };
+    return { intent: 'list', filter: 'Review' };
+  }
+
+  // --- Fallback: task ID anywhere ---
+  if (taskId) return { intent: 'query_task', taskId };
+
+  // --- Fallback: try fuzzy search ---
+  return { intent: 'search', search: lower };
 }
 
 // ---- Find task by fuzzy name match ----
@@ -285,6 +293,18 @@ async function handleMessage(msg) {
         const task = data.tasks?.find(t => t.id === parsed.taskId);
         if (!task) { await sendMsg(chatId, `Task \`${parsed.taskId}\` not found.`); break; }
         await sendMsg(chatId, fmtTaskDetail(task));
+        break;
+      }
+
+      case 'search': {
+        const data = await sprintGet('/api/sprint/tasks');
+        const matches = findTasksByName(data.tasks || [], parsed.search).slice(0, 8);
+        if (!matches.length) {
+          await sendMsg(chatId, `No tasks matching "${parsed.search}". Try /help for commands.`);
+          break;
+        }
+        const lines = matches.map(fmtTask);
+        await sendMsg(chatId, `*Matching "${parsed.search}":*\n\n${lines.join('\n\n')}`);
         break;
       }
 
@@ -463,9 +483,17 @@ async function watchChanges() {
     console.warn('Could not reach Sprint API on start — will retry. Is the sprint server running?');
   }
 
+  // Keep Render awake — ping self every 10 min
+  if (SPRINT_API.includes('onrender.com')) {
+    setInterval(() => {
+      fetch(`${SPRINT_API}/api/sprint/config`).catch(() => {});
+    }, 10 * 60 * 1000);
+    console.log('Keep-alive ping enabled (every 10 min)');
+  }
+
   // Start polling + watcher
   poll();
-  setInterval(watchChanges, 15000); // Check for dashboard changes every 15s
+  setInterval(watchChanges, 30000); // Check for dashboard changes every 30s
 
   console.log('Bot is running. Send /start in Telegram to begin.');
 })();
