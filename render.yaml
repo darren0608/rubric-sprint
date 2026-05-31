@@ -6,8 +6,6 @@ services:
     buildCommand: echo "No build needed"
     startCommand: node start.js
     envVars:
-      - key: PORT
-        value: 5060
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_ANON_KEY
